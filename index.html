@@ -1,0 +1,835 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover" />
+  <title>Dino Dash</title>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Press Start 2P', cursive, system-ui, Arial, Segoe UI, Roboto;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    :root {
+      --bg: #994c29;
+      --panel-bg: rgba(210, 180, 140, 0.92);
+      /* New CSS variable for mobile control offset */
+      --control-bottom-offset: 12px; 
+    }
+
+    /* Adjust control offset for taller mobile screens */
+    @media (max-height: 700px) and (max-width: 900px) {
+        :root {
+            --control-bottom-offset: 20px; /* Push buttons slightly higher */
+        }
+    }
+
+    .wrap {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 12px;
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+    #title {
+      text-align: center;
+      font-size: 2.8rem;
+      color: #1d9c1b;
+      margin-bottom: 1.2rem;
+      text-shadow: 3px 3px 6px #000000;
+      font-family: 'Press Start 2P', cursive;
+      white-space: nowrap;
+    }
+
+    .game-area {
+      position: relative;
+      max-width: 1200px;
+      width: 100%;
+      height: 72vh;
+      border-radius: 12px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #8B4513 0%, #A0522D 60%);
+      box-shadow: 0 12px 28px rgba(10, 20, 30, 0.08);
+      flex-grow: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hud {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      color: #F5DEB3;
+      font-weight: 700;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(70, 40, 30, 0.85);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .vis-desktop {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      background: var(--panel-bg);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #4A2C2A;
+      z-index: 20;
+      white-space: nowrap;
+    }
+
+    .controls {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: var(--control-bottom-offset); /* Use variable here */
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .control-group {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .btn {
+      background: var(--panel-bg);
+      border-radius: 12px;
+      padding: 10px 13px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+      font-weight: 700;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      user-select: none;
+      color: #4A2C2A;
+      font-size: 1.2rem;
+      min-width: 40px;
+      text-align: center;
+      cursor: pointer; /* Add cursor for better UX */
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    .panel {
+      background: rgba(50, 30, 20, 0.8);
+      color: #fff;
+      padding: 18px 20px;
+      border-radius: 12px;
+      pointer-events: auto;
+      text-align: center;
+      max-width: 90%;
+      box-sizing: border-box;
+    }
+
+    .panel div {
+      margin-bottom: 8px;
+    }
+
+    .panel button {
+      margin-top: 15px;
+    }
+
+    .footer-note {
+      margin-top: 10px;
+      color: #D2B48C;
+      max-width: 1000px;
+      text-align: center;
+      font-size: 13px;
+      padding: 0 12px;
+      box-sizing: border-box;
+    }
+
+    #soundToggle {
+        position: absolute;
+        right: 12px;
+        bottom: var(--control-bottom-offset); /* Use variable here */
+        background: var(--panel-bg);
+        border-radius: 12px;
+        padding: 10px 13px;
+        box-shadow: 0 8px 22px rgba(0,0,0,0.08);
+        font-weight: 700;
+        border: 1px solid rgba(0,0,0,0.06);
+        user-select: none;
+        color: #4A2C2A;
+        font-size: 1.2rem;
+        cursor: pointer;
+        z-index: 40;
+    }
+
+    @media (max-width: 900px) {
+      .controls {
+        display: flex;
+      }
+      .vis-desktop {
+        display: none;
+      }
+      #title {
+        font-size: 2rem;
+      }
+      .badge {
+        font-size: 12px;
+        padding: 4px 6px;
+      }
+      .btn {
+        font-size: 1rem;
+        padding: 8px 10px;
+        min-width: 35px;
+      }
+      .hud {
+        gap: 5px;
+      }
+      #soundToggle {
+        padding: 8px 10px;
+        font-size: 1rem;
+      }
+    }
+
+    @media (min-width: 901px) {
+      .controls {
+        display: none;
+      }
+      .vis-desktop {
+        display: block;
+      }
+    }
+
+    @media (max-width: 480px) {
+      #title {
+        font-size: 1.5rem;
+        margin-bottom: 0.8rem;
+      }
+      .wrap {
+        padding: 8px;
+      }
+      .game-area {
+        height: 70vh; /* Slightly more height for game area */
+        padding-bottom: 60px; /* Add padding for controls */
+        box-sizing: border-box; /* Include padding in height */
+      }
+      .hud {
+        left: 8px;
+        top: 8px;
+        gap: 3px;
+      }
+      .badge {
+        font-size: 10px;
+        padding: 3px 5px;
+      }
+      .controls {
+        left: 8px;
+        right: 8px;
+        bottom: var(--control-bottom-offset); /* Use variable here */
+        flex-wrap: wrap; 
+        justify-content: center; 
+        gap: 10px; 
+        align-items: center; /* Changed from flex-end to center */
+      }
+      .control-group {
+        gap: 6px; 
+        flex-grow: 1; /* Allow control groups to grow */
+        justify-content: space-around; /* Distribute buttons within group */
+        margin-top: 10px; /* Added margin-top for spacing */
+      }
+      .btn {
+        font-size: 0.9rem;
+        padding: 6px 8px;
+        min-width: 30px;
+        flex-grow: 1; 
+      }
+      .panel {
+        padding: 15px;
+      }
+      .panel div {
+        font-size: 16px !important;
+      }
+      .panel div:nth-of-type(2), .panel div:nth-of-type(3) {
+        font-size: 11px !important;
+      }
+      #soundToggle {
+        padding: 6px 8px;
+        font-size: 0.9rem;
+        right: 12px; /* Adjusted right position */
+        top: 12px; /* Changed from bottom to top */
+        bottom: auto; /* Reset bottom property */
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 id="title">DINO DASH</h1>
+    <div class="game-area" id="gameArea" role="application">
+      <canvas id="game"></canvas>
+
+      <div class="hud" aria-hidden="true">
+        <div class="badge">Distance: <span id="score">0</span></div>
+        <div class="badge">Speed: <span id="speed">0</span></div>
+        <div class="badge">Collectibles: <span id="collectibleCount">0</span></div>
+      </div>
+
+      <div class="vis-desktop">Keys: ←/A  •  →/D  •  Space/↑ jump  •  R restart</div>
+
+      <div class="controls" id="controls">
+        <div class="control-group">
+          <div class="btn" id="btn-left">◀</div>
+          <div class="btn" id="btn-center">●</div> <!-- New Center Button -->
+          <div class="btn" id="btn-right">▶</div>
+        </div>
+        <div class="control-group">
+          <div class="btn" id="btn-jump">⤴</div>
+        </div>
+      </div>
+
+      <div class="overlay" id="overlay" style="display:none">
+        <div class="panel">
+          <div style="font-size:18px;font-weight:800">Game Over</div>
+          <div style="font-size:13px;opacity:0.95;margin-top:8px">Distance: <span id="finalScore">0</span> m</div>
+          <div style="font-size:13px;opacity:0.95;margin-top:4px">Collectibles: <span id="finalCollectibles">0</span></div>
+          <button id="restartBtn" class="btn">Restart</button>
+        </div>
+      </div>
+    </div>
+    <p class="footer-note">Hope you enjoy...❤️</p>
+    <button id="soundToggle" class="btn">🔊</button>
+  </div>
+
+  <script src="https://unpkg.com/three@0.158.0/build/three.min.js"></script>
+
+<script>
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, 16/9, 0.1, 2000);
+
+function onResize(){
+  const r = document.getElementById('gameArea').getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', onResize); onResize();
+
+const cubeTextureLoader = new THREE.CubeTextureLoader();
+const skyboxTexture = cubeTextureLoader.load([
+    'https://threejs.org/examples/textures/cube/Bridge2/posx.jpg',
+    'https://threejs.org/examples/textures/cube/Bridge2/negx.jpg',
+    'https://threejs.org/examples/textures/cube/Bridge2/posy.jpg',
+    'https://threejs.org/examples/textures/cube/Bridge2/negy.jpg',
+    'https://threejs.org/examples/textures/cube/Bridge2/posz.jpg',
+    'https://threejs.org/examples/textures/cube/Bridge2/negz.jpg'
+]);
+scene.background = skyboxTexture;
+
+const hemi = new THREE.HemisphereLight(0xADD8E6, 0x444444, 1.5); hemi.position.set(0,50,0); scene.add(hemi); 
+const sun = new THREE.DirectionalLight(0xFFFFFF, 1.8); sun.position.set(-30,50,30); sun.castShadow = true; scene.add(sun); 
+
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
+const textureLoader = new THREE.TextureLoader();
+const groundTexture = textureLoader.load('https://threejs.org/examples/textures/terrain/grasslight-big.jpg');
+groundTexture.wrapS = THREE.RepeatWrapping;
+groundTexture.wrapT = THREE.RepeatWrapping;
+groundTexture.repeat.set(10, 10);
+
+const groundTiles = [];
+const groundTileLength = 100;
+const numGroundTiles = 5;
+const groundWidth = 300;
+
+for(let i = 0; i < numGroundTiles; i++) {
+  const groundTile = new THREE.Mesh(
+    new THREE.PlaneGeometry(groundWidth, groundTileLength),
+    new THREE.MeshPhongMaterial({color:0xD2B48C, map: groundTexture})
+  );
+  groundTile.rotation.x = -Math.PI/2;
+  groundTile.receiveShadow = true;
+  groundTile.position.set(0, 0, -i * groundTileLength); 
+  worldGroup.add(groundTile);
+  groundTiles.push(groundTile);
+}
+
+const track = new THREE.Group();
+for(let i=0;i<400;i++){
+  const tile = new THREE.Mesh(new THREE.BoxGeometry(10,0.2,20), new THREE.MeshStandardMaterial({color:0x5A4A42}));
+  tile.position.set(0,0.1,-i*20);
+  tile.receiveShadow = true; track.add(tile);
+}
+worldGroup.add(track);
+
+const LANES = [-3.5, 0, 3.5];
+
+const player = new THREE.Group();
+const dinoBody = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.5, 2.5), new THREE.MeshStandardMaterial({color:0x4B5320}));
+dinoBody.position.y = 1.0;
+dinoBody.castShadow = true;
+player.add(dinoBody);
+
+const dinoHead = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 16), new THREE.MeshStandardMaterial({color:0x4B5320}));
+dinoHead.position.set(0, 1.8, -1.0);
+dinoHead.castShadow = true;
+player.add(dinoHead);
+
+const dinoTail = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.0, 8), new THREE.MeshStandardMaterial({color:0x4B5320}));
+dinoTail.rotation.x = Math.PI / 2;
+dinoTail.position.set(0, 0.8, 1.8);
+dinoTail.castShadow = true;
+player.add(dinoTail);
+
+const dinoLegL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.0, 0.5), new THREE.MeshStandardMaterial({color:0x36454F}));
+dinoLegL.position.set(-0.6, 0.5, 0.5);
+dinoLegL.castShadow = true;
+player.add(dinoLegL);
+
+const dinoLegR = dinoLegL.clone();
+dinoLegR.position.x = 0.6;
+player.add(dinoLegR);
+
+player.position.set(LANES[1], 1.2, 0);
+scene.add(player);
+
+const BASE_CAM_OFFSET = new THREE.Vector3(0, 5.0, 12.0);
+let camOffset = BASE_CAM_OFFSET.clone();
+const CAMERA_SMOOTH = 0.14;
+
+let targetLane = 1;
+let initialForwardSpeed = 18;
+let forwardSpeed = initialForwardSpeed;
+let maxForwardSpeed = 60;
+let speedIncreaseRate = 0.5;
+let playerForward = 0;
+let running = true;
+let gameOver = false;
+let collectibleCount = 0;
+
+let vy = 0; const GRAV = -40; const JUMP_V = 16; let isOnGround = true;
+
+const obstacles = [];
+let spawnTimer = 0;
+let initialSpawnInterval = 0.9;
+let spawnInterval = initialSpawnInterval;
+let minSpawnInterval = 0.3;
+let spawnIntervalDecreaseRate = 0.01;
+const SPAWN_DISTANCE_AHEAD = -180;
+
+const collectibles = [];
+let collectibleSpawnTimer = 0;
+const COLLECTIBLE_SPAWN_INTERVAL = 2.5;
+const COLLECTIBLE_DISTANCE_AHEAD = -100;
+
+const scoreEl = document.getElementById('score');
+const speedEl = document.getElementById('speed');
+const collectibleEl = document.getElementById('collectibleCount');
+const overlay = document.getElementById('overlay');
+const finalScoreEl = document.getElementById('finalScore');
+const finalCollectiblesEl = document.getElementById('finalCollectibles');
+const restartBtn = document.getElementById('restartBtn'); restartBtn.addEventListener('click', restartGame);
+
+
+const SOUND_PATHS = {
+  BACKGROUND_MUSIC: 'play-time-fun-upbeat-gaming-birthday-music-259703.mp3',
+  JUMP_SOUND: 'cartoon-jump-6462.mp3',
+  GAME_OVER_SOUND: 'game-over-deep-male-voice-clip-352695.mp3'
+};
+
+const SOUND_VOLUMES = {
+  BACKGROUND: 0.6,
+  JUMP: 0.7,
+  GAME_OVER: 0.8
+};
+
+const listener = new THREE.AudioListener();
+camera.add(listener);
+
+let bgMusic;
+let jumpSound;
+let gameOverSound;
+
+let soundEnabled = false;
+const soundToggleBtn = document.getElementById('soundToggle');
+
+function loadSounds() {
+    const audioLoader = new THREE.AudioLoader();
+    
+    audioLoader.load(SOUND_PATHS.BACKGROUND_MUSIC, function(buffer) {
+        bgMusic = new THREE.Audio(listener);
+        bgMusic.setBuffer(buffer);
+        bgMusic.setLoop(true);
+        bgMusic.setVolume(SOUND_VOLUMES.BACKGROUND);
+        if (soundEnabled) bgMusic.play();
+    }, undefined, function(err) {
+        console.error('Background music failed to load:', err);
+    });
+
+    audioLoader.load(SOUND_PATHS.JUMP_SOUND, function(buffer) {
+        jumpSound = new THREE.Audio(listener);
+        jumpSound.setBuffer(buffer);
+        jumpSound.setVolume(SOUND_VOLUMES.JUMP);
+    }, undefined, function(err) {
+        console.error('Jump sound failed to load:', err);
+    });
+
+    audioLoader.load(SOUND_PATHS.GAME_OVER_SOUND, function(buffer) {
+        gameOverSound = new THREE.Audio(listener);
+        gameOverSound.setBuffer(buffer);
+        gameOverSound.setVolume(SOUND_VOLUMES.GAME_OVER);
+    }, undefined, function(err) {
+        console.error('Game over sound failed to load:', err);
+    });
+}
+
+loadSounds();
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) {
+        listener.setMasterVolume(1);
+        soundToggleBtn.textContent = '🔊 Sound On';
+        if (bgMusic && !bgMusic.isPlaying) {
+            bgMusic.play();
+        }
+    } else {
+        listener.setMasterVolume(0);
+        soundToggleBtn.textContent = '🔇 Sound Off';
+        if (bgMusic && bgMusic.isPlaying) {
+            bgMusic.pause();
+        }
+    }
+}
+
+soundToggleBtn.addEventListener('click', toggleSound);
+listener.setMasterVolume(0);
+soundToggleBtn.textContent = '🔇 Sound Off';
+
+function bindButton(id, down, up){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.addEventListener('pointerdown', e=>{ 
+    e.preventDefault(); 
+    down(); 
+    if (!soundEnabled && listener.getMasterVolume() === 0) {
+        toggleSound(); 
+    }
+  });
+  el.addEventListener('pointerup', e=>{ e.preventDefault(); up(); });
+  el.addEventListener('pointercancel', e=>{ e.preventDefault(); up(); });
+  el.addEventListener('touchstart', e=>{ 
+    e.preventDefault(); 
+    down(); 
+    if (!soundEnabled && listener.getMasterVolume() === 0) {
+        toggleSound(); 
+    }
+  }, {passive:false});
+  el.addEventListener('touchend', e=>{ e.preventDefault(); up(); }, {passive:false});
+}
+
+bindButton('btn-left', ()=>{ if(!gameOver) targetLane = Math.max(0, targetLane-1); }, ()=>{});
+bindButton('btn-right', ()=>{ if(!gameOver) targetLane = Math.min(LANES.length-1, targetLane+1); }, ()=>{});
+// Bind the new center button
+bindButton('btn-center', ()=>{ if(!gameOver) targetLane = 1; }, ()=>{}); 
+bindButton('btn-jump', ()=>{ 
+  if(!gameOver && isOnGround){ 
+    vy = JUMP_V; 
+    isOnGround = false; 
+    if (jumpSound && soundEnabled) jumpSound.play();
+  } 
+}, ()=>{});
+
+window.addEventListener('keydown', e=>{
+  if (!soundEnabled && listener.getMasterVolume() === 0) {
+      toggleSound(); 
+  }
+
+  if(e.code === 'ArrowLeft' || e.code === 'KeyA') if(!gameOver) targetLane = Math.max(0, targetLane-1);
+  if(e.code === 'ArrowRight' || e.code === 'KeyD') if(!gameOver) targetLane = Math.min(LANES.length-1, targetLane+1);
+  if(e.code === 'Space' || e.code === 'ArrowUp') {
+    if(!gameOver && isOnGround){ 
+      vy = JUMP_V; 
+      isOnGround = false; 
+      if (jumpSound && soundEnabled) jumpSound.play();
+    }
+  }
+  if(e.code === 'KeyR') restartGame();
+});
+
+function disposeObject(obj) {
+  if (obj.geometry) obj.geometry.dispose();
+  if (obj.material) {
+    if (Array.isArray(obj.material)) {
+      obj.material.forEach(material => material.dispose());
+    } else {
+      obj.material.dispose();
+    }
+  }
+  if (obj.children) {
+    obj.children.forEach(child => disposeObject(child));
+  }
+}
+
+function spawnObstacleAt(worldZPos){
+  const laneIndex = Math.floor(Math.random()*LANES.length);
+  const types = ['crate','pipe','spike'];
+  const type = types[Math.floor(Math.random()*types.length)];
+  let mesh;
+  if(type==='crate') mesh = new THREE.Mesh(new THREE.BoxGeometry(2.1,2.1,2.1), new THREE.MeshStandardMaterial({color:0x8B4513}));
+  if(type==='pipe') mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.0,3.2,20), new THREE.MeshStandardMaterial({color:0x696969}));
+  if(type==='spike') mesh = new THREE.Mesh(new THREE.ConeGeometry(1.0,1.8,6), new THREE.MeshStandardMaterial({color:0x708090}));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const x = LANES[laneIndex];
+  mesh.position.set(x, (type==='pipe'?1.6:1.05), worldZPos - worldGroup.position.z);
+  worldGroup.add(mesh);
+  obstacles.push({mesh, type, lane:laneIndex});
+}
+
+function spawnCollectibleAt(worldZPos){
+  const laneIndex = Math.floor(Math.random()*LANES.length);
+  const types = ['coin','gem'];
+  const type = types[Math.floor(Math.random()*types.length)];
+  let mesh;
+  if(type==='coin') {
+    mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.2, 32), new THREE.MeshStandardMaterial({color:0xFFD700, metalness:0.8, roughness:0.3}));
+    mesh.rotation.x = Math.PI / 2;
+  }
+  if(type==='gem') {
+    mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.7), new THREE.MeshStandardMaterial({color:0x8B0000, transparent:true, opacity:0.8, roughness:0.2}));
+  }
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const x = LANES[laneIndex];
+  mesh.position.set(x, 1.0, worldZPos - worldGroup.position.z);
+  worldGroup.add(mesh);
+  collectibles.push({mesh, type, lane:laneIndex});
+}
+
+for(let i=1;i<=10;i++) spawnObstacleAt(SPAWN_DISTANCE_AHEAD - i*20);
+for(let i=1;i<=3;i++) spawnCollectibleAt(COLLECTIBLE_DISTANCE_AHEAD - i*50);
+
+function checkCollision(ob){
+  const px = player.position.x;
+  const pz = player.position.z;
+  const ox = ob.mesh.position.x;
+  const oz_world = ob.mesh.position.z + worldGroup.position.z;
+
+  const dz = Math.abs(oz_world - pz);
+  if(dz > 1.6) return false;
+  const dx = Math.abs(px - ox);
+  if(dx > 1.4) return false;
+  const playerFeet = player.position.y - 1.0;
+  const obstacleTop = ob.mesh.position.y + (ob.type==='pipe'?1.5:1.05);
+  if(playerFeet + 0.05 < obstacleTop) return true;
+  return false;
+}
+
+function checkCollectibleCollision(collectible){
+  const px = player.position.x;
+  const pz = player.position.z;
+  const cx = collectible.mesh.position.x;
+  const cz_world = collectible.mesh.position.z + worldGroup.position.z;
+
+  const dz = Math.abs(cz_world - pz);
+  if(dz > 1.0) return false;
+  const dx = Math.abs(px - cx);
+  if(dx > 1.0) return false;
+  const playerBottom = player.position.y - 1.0;
+  const playerTop = player.position.y + 1.0;
+  const collectibleBottom = collectible.mesh.position.y - (collectible.type === 'coin' ? 0.1 : 0.7);
+  const collectibleTop = collectible.mesh.position.y + (collectible.type === 'coin' ? 0.1 : 0.7);
+
+  if (playerTop > collectibleBottom && playerBottom < collectibleTop) {
+    return true;
+  }
+  return false;
+}
+
+function restartGame(){
+  if (gameOverSound && gameOverSound.isPlaying) gameOverSound.stop();
+  if (bgMusic && soundEnabled && !bgMusic.isPlaying) bgMusic.play();
+
+  for (let i = worldGroup.children.length - 1; i >= 0; i--) {
+    const object = worldGroup.children[i];
+    const isObstacle = obstacles.some(o => o.mesh === object);
+    const isCollectible = collectibles.some(c => c.mesh === object);
+    const isGroundTile = groundTiles.includes(object);
+    const isTrackTile = track.children.includes(object);
+
+    if (isObstacle || isCollectible) {
+      worldGroup.remove(object);
+      disposeObject(object);
+    }
+  }
+
+  obstacles.length = 0;
+  collectibles.length = 0;
+  worldGroup.position.z = 0;
+
+  for(let i = 0; i < numGroundTiles; i++) {
+    groundTiles[i].position.set(0, 0, -i * groundTileLength);
+  }
+
+  for(let i=1;i<=10;i++) spawnObstacleAt(SPAWN_DISTANCE_AHEAD - i*20);
+  for(let i=1;i<=3;i++) spawnCollectibleAt(COLLECTIBLE_DISTANCE_AHEAD - i*50);
+
+  targetLane = 1; player.position.set(LANES[1],1.2,0); vy = 0; isOnGround = true;
+  playerForward = 0;
+  forwardSpeed = initialForwardSpeed;
+  spawnTimer = 0;
+  spawnInterval = initialSpawnInterval;
+  collectibleCount = 0; collectibleSpawnTimer = 0; running = true; gameOver = false; overlay.style.display = 'none';
+}
+
+let last = performance.now();
+function animate(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if(!running){ requestAnimationFrame(animate); return; }
+
+  if (forwardSpeed < maxForwardSpeed) {
+    forwardSpeed += speedIncreaseRate * dt;
+    forwardSpeed = Math.min(forwardSpeed, maxForwardSpeed);
+  }
+  if (spawnInterval > minSpawnInterval) {
+    spawnInterval -= spawnIntervalDecreaseRate * dt;
+    spawnInterval = Math.max(spawnInterval, minSpawnInterval);
+  }
+
+  worldGroup.position.z += forwardSpeed * dt;
+  playerForward += forwardSpeed * dt;
+
+  scoreEl.textContent = Math.floor(playerForward);
+  speedEl.textContent = Math.round(forwardSpeed);
+  collectibleEl.textContent = collectibleCount;
+
+  const targetX = LANES[targetLane];
+  const dx = targetX - player.position.x;
+  player.position.x += dx * Math.min(1, 8.5 * dt);
+
+  vy += GRAV * dt;
+  player.position.y += vy * dt;
+  if(player.position.y <= 1.2){ player.position.y = 1.2; vy = 0; isOnGround = true; }
+
+  for(let i=obstacles.length-1;i>=0;i--){
+    const ob = obstacles[i];
+    const ob_world_z = ob.mesh.position.z + worldGroup.position.z;
+
+    if(!gameOver && checkCollision(ob)){
+      gameOver = true; 
+      running = false; 
+      overlay.style.display = 'flex'; 
+      finalScoreEl.textContent = Math.floor(playerForward); 
+      finalCollectiblesEl.textContent = collectibleCount;
+      
+      if (bgMusic && bgMusic.isPlaying) bgMusic.pause();
+      if (gameOverSound && soundEnabled) gameOverSound.play();
+    }
+    if(ob_world_z > 12){
+      worldGroup.remove(ob.mesh);
+      disposeObject(ob.mesh);
+      obstacles.splice(i,1);
+    }
+  }
+
+  for(let i=collectibles.length-1;i>=0;i--){
+    const col = collectibles[i];
+    const col_world_z = col.mesh.position.z + worldGroup.position.z;
+
+    col.mesh.rotation.y += 0.05;
+    if (col.type === 'coin') col.mesh.rotation.z += 0.02;
+
+    if(!gameOver && checkCollectibleCollision(col)){
+      collectibleCount++;
+      worldGroup.remove(col.mesh);
+      disposeObject(col.mesh);
+      collectibles.splice(i,1);
+    }
+    if(col_world_z > 12){
+      worldGroup.remove(col.mesh);
+      disposeObject(col.mesh);
+      collectibles.splice(i,1);
+    }
+  }
+
+  spawnTimer += dt;
+  if(spawnTimer > spawnInterval){
+    spawnTimer = 0;
+    spawnObstacleAt(SPAWN_DISTANCE_AHEAD - Math.random()*120);
+  }
+
+  collectibleSpawnTimer += dt;
+  if (collectibleSpawnTimer > COLLECTIBLE_SPAWN_INTERVAL) {
+      collectibleSpawnTimer = 0;
+      spawnCollectibleAt(COLLECTIBLE_DISTANCE_AHEAD - Math.random() * 80);
+  }
+
+  for(let i = 0; i < groundTiles.length; i++) {
+    const tile = groundTiles[i];
+    const tile_world_z = tile.position.z + worldGroup.position.z;
+    if (tile_world_z > 100) {
+      tile.position.z -= numGroundTiles * groundTileLength;
+    }
+  }
+
+  const laneOffset = (player.position.x - LANES[1]) * 0.25;
+  const jumpTilt = Math.min(1, Math.max(-1, (player.position.y - 1.2) / 2));
+  const desiredCamPos = new THREE.Vector3(player.position.x + laneOffset, player.position.y + 4.8 + jumpTilt*0.6, BASE_CAM_OFFSET.z + 4 - jumpTilt*1.8);
+  camera.position.lerp(desiredCamPos, CAMERA_SMOOTH);
+  const lookAt = new THREE.Vector3(player.position.x, player.position.y + 1.0 + jumpTilt*0.4, -6);
+  camera.lookAt(lookAt);
+
+  track.position.z = (worldGroup.position.z % 20) - 20;
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+
+last = performance.now(); requestAnimationFrame(animate);
+
+document.addEventListener('visibilitychange', ()=>{ 
+  if(document.hidden) {
+    running = false; 
+    if (bgMusic && bgMusic.isPlaying) bgMusic.pause();
+  } else if(!gameOver){ 
+    running = true; 
+    last = performance.now(); 
+    requestAnimationFrame(animate); 
+    if (bgMusic && soundEnabled && !bgMusic.isPlaying) bgMusic.play();
+  }
+});
+</script>
+</body>
+</html>
